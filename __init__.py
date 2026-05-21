@@ -173,6 +173,7 @@ class SynastryCalculator:
     def INPUT_TYPES(cls):
         return {
             "required": {
+                "p1_name": ("STRING", {"default": "Persona 1"}),
                 "p1_year": ("INT", {"default": 1990, "min": 1900, "max": 2100}),
                 "p1_month": ("INT", {"default": 1, "min": 1, "max": 12}),
                 "p1_day": ("INT", {"default": 1, "min": 1, "max": 31}),
@@ -180,6 +181,7 @@ class SynastryCalculator:
                 "p1_minute": ("INT", {"default": 0, "min": 0, "max": 59}),
                 "p1_city": ("STRING", {"default": "Madrid"}),
 
+                "p2_name": ("STRING", {"default": "Persona 2"}),
                 "p2_year": ("INT", {"default": 1995, "min": 1900, "max": 2100}),
                 "p2_month": ("INT", {"default": 1, "min": 1, "max": 12}),
                 "p2_day": ("INT", {"default": 1, "min": 1, "max": 31}),
@@ -204,8 +206,12 @@ class SynastryCalculator:
             return None, None, f"Zona horaria no encontrada para: {city_name}"
         return lat, lon, tz_str
 
-    def calculate(self, p1_year, p1_month, p1_day, p1_hour, p1_minute, p1_city,
-                  p2_year, p2_month, p2_day, p2_hour, p2_minute, p2_city):
+    def calculate(self, p1_name, p1_year, p1_month, p1_day, p1_hour, p1_minute, p1_city,
+                  p2_name, p2_year, p2_month, p2_day, p2_hour, p2_minute, p2_city):
+
+        p1_name = p1_name.strip() if p1_name.strip() else "Persona 1"
+        p2_name = p2_name.strip() if p2_name.strip() else "Persona 2"
+
         try:
             geolocator = Nominatim(user_agent="comfyui-kerykeion-meisoft", timeout=10)
             tf = TimezoneFinder()
@@ -218,8 +224,8 @@ class SynastryCalculator:
             if lat2 is None:
                 return (json.dumps({"error": tz2}, ensure_ascii=False),)
 
-            s1 = AstrologicalSubject(name="P1", year=p1_year, month=p1_month, day=p1_day, hour=p1_hour, minute=p1_minute, lat=lat1, lng=lon1, tz_str=tz1, city=p1_city, online=False)
-            s2 = AstrologicalSubject(name="P2", year=p2_year, month=p2_month, day=p2_day, hour=p2_hour, minute=p2_minute, lat=lat2, lng=lon2, tz_str=tz2, city=p2_city, online=False)
+            s1 = AstrologicalSubject(name=p1_name, year=p1_year, month=p1_month, day=p1_day, hour=p1_hour, minute=p1_minute, lat=lat1, lng=lon1, tz_str=tz1, city=p1_city, online=False)
+            s2 = AstrologicalSubject(name=p2_name, year=p2_year, month=p2_month, day=p2_day, hour=p2_hour, minute=p2_minute, lat=lat2, lng=lon2, tz_str=tz2, city=p2_city, online=False)
 
             syn = SynastryAspects(s1, s2)
             aspects = syn.get_relevant_aspects()
@@ -231,9 +237,11 @@ class SynastryCalculator:
                 p2_es = get_spanish_planet(aspect.p2_name)
                 asp_es = get_spanish_aspect(aspect.aspect)
 
-                aspectos_relevantes.append(f"{p1_es} de P1 en {asp_es} con {p2_es} de P2")
+                aspectos_relevantes.append(f"{p1_es} de {p1_name} en {asp_es} con {p2_es} de {p2_name}")
 
             data = {
+                "persona_1": p1_name,
+                "persona_2": p2_name,
                 "sinastria": aspectos_relevantes
             }
             return (json.dumps(data, ensure_ascii=False, indent=2),)
